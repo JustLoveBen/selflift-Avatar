@@ -1,5 +1,12 @@
 # Changelog
 
+## Main branch — 2026-12-01
+
+- Add a low-resolution prefix guard to `SelfLiftAvatarH3Sampler`: the low-res prefix short edge is clamped to `MIN_LOWRES_LATENT_SHORT = 15` packed H3 latent pixels (= 240 px output, the proven-clean 480p prefix). Targets below that floor now raise a clear error instead of silently producing specular-halo artifacts.
+- Fixes blue-white light-spot artifacts when rendering 360p (352x640) directly and geometry collapse at 240p-class sizes.
+- Verified with `lip-motion3.5` (comfyui_vace): 360p direct blue-spot detector 0.12 -> 0.00, identity 0.600 -> 0.679; 480p behavior and speed unchanged.
+- Bump version to 0.2.1.
+
 ## Main branch — 2026-11-02
 
 - Merge the full-frame low-resolution anchor, content-aware cut placement and seam diagnostics into the original `SelfLiftAvatarH3Sampler` spatial path without adding new node options.

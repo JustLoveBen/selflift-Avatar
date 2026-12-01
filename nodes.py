@@ -17,6 +17,11 @@ import logging
 import os
 import time
 
+# Minimum short edge of the low-res prefix in packed H3 latent pixels
+# (15 packed latent px = 240 output px, proven clean at 480p). Below this:
+# 360p shows a blue-white specular halo, smaller targets collapse geometry.
+MIN_LOWRES_LATENT_SHORT = 15
+
 import torch
 
 import comfy.k_diffusion.sampling
@@ -303,6 +308,25 @@ def progressive_sample(low_res_model, positive, negative, vae, latent_image, sam
     else:
         b, c, H, W = streams[0].shape
         t = None
+    # Low-res guard: H3's low-resolution prefix degrades below
+    # MIN_LOWRES_LATENT_SHORT packed latent px: 360p shows a blue-white specular
+    # halo/light spot. Clamp the effective scale so the prefix stays above the
+    # floor.
+    _short = min(H, W)
+    _min_low = int(MIN_LOWRES_LATENT_SHORT)
+    if _short < _min_low:
+        raise ValueError(
+            "selflift-Avatar: target latent short edge is %d packed px (~%d px output), "
+            "below the low-res prefix floor of %d packed px (~256 px output). "
+            "Render at >=256 px short edge (480p recommended) and downscale the decoded "
+            "video instead; direct sampling at this size produces specular-blob artifacts."
+            % (_short, _short * 16, _min_low)
+        )
+    if _short * lowres_scale < _min_low:
+        _clamped = min(1.0, _min_low / float(_short))
+        logging.info("[selflift-Avatar] low-res guard: lowres_scale %.3f -> %.3f "
+                     "(short latent %d < %d)", lowres_scale, _clamped, _short, _min_low)
+        lowres_scale = _clamped
     h = max(2, round(H * lowres_scale / 2) * 2)
     w = max(2, round(W * lowres_scale / 2) * 2)
     low_shape = (b, c, t, h, w) if video else (b, c, h, w)

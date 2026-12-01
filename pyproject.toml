@@ -1,6 +1,6 @@
 [project]
 name = "selflift-avatar"
-version = "0.2.0"
+version = "0.2.1"
 description = "ComfyUI SelfLift Avatar nodes for MiniMax H3 audio-video masks, audio preservation, and high-resolution tiling"
 readme = "README.md"
 requires-python = ">=3.10"
